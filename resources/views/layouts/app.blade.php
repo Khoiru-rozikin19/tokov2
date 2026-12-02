@@ -270,7 +270,7 @@
             </header>
 
             <!-- PAGE CONTENT -->
-            <main class="flex-1 p-3 sm:p-5 md:p-8">
+            <main class="flex-1 p-3 pb-24 sm:p-5 sm:pb-24 md:p-8">
                 @if(session('success'))
                     <div class="mb-6 p-4 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/50 text-emerald-800 dark:text-emerald-400 rounded-2xl flex items-center space-x-3">
                         <svg class="w-5 h-5 text-emerald-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
@@ -287,11 +287,6 @@
 
                 @yield('content')
             </main>
-
-            <!-- FOOTER -->
-            <footer class="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 pt-5 pb-24 md:py-5 px-8 text-center text-sm text-slate-400 dark:text-slate-500 transition-all duration-200">
-                &copy; {{ date('Y') }} RZK Platform. Built for premium performance & security.
-            </footer>
         </div>
     </div>
 
