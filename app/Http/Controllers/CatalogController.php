@@ -49,7 +49,8 @@ class CatalogController extends Controller
         if ($request->filled('category_id')) {
             $selectedCategory = $categories->firstWhere('id', (int) $request->category_id);
 
-            $query = Product::with(['discount', 'seller', 'stocks'])
+            $query = Product::with(['discount', 'seller'])
+                ->withCount(['stocks as ready_stocks_count' => fn ($q) => $q->where('status', 'ready')])
                 ->where('category_id', $request->category_id);
             $applyVisibility($query);
             $products = $query->get();

@@ -357,9 +357,9 @@
                                         @if($product->vpsServer)
                                             <span class="font-mono font-semibold text-blue-600 dark:text-blue-400 block">{{ $product->vpsServer->name }}</span>
                                             <span class="text-[10px] text-slate-400">Otomatisasi SSH</span>
-                                        @elseif($product->stocks && $product->stocks->where('status', 'ready')->isNotEmpty())
+                                        @elseif(($product->ready_stocks_count ?? 0) > 0)
                                             <span class="font-semibold text-emerald-600 dark:text-emerald-400 block">Stok Akun Dinamis</span>
-                                            <span class="text-[10px] text-slate-400">{{ $product->stocks->where('status', 'ready')->count() }} akun ready</span>
+                                            <span class="text-[10px] text-slate-400">{{ $product->ready_stocks_count }} akun ready</span>
                                         @else
                                             <span class="text-slate-400">Manual / Template</span>
                                         @endif

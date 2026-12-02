@@ -627,13 +627,11 @@ update_website() {
         chmod -R 775 "$APP_DIR/bootstrap/cache"
     fi
 
-    # 7. Restart Queue Worker & Pastikan Cron Scheduler Aktif
-    echo -e "\n${YELLOW}Langkah 7: Merestart queue worker & memeriksa Cron Scheduler...${NC}"
-    php artisan queue:restart
+    # 7. Hentikan Queue Worker Lama (tidak diperlukan lagi) & Pastikan Cron Scheduler Aktif
+    echo -e "\n${YELLOW}Langkah 7: Membersihkan queue worker lama & memeriksa Cron Scheduler...${NC}"
     if command -v pm2 &> /dev/null; then
-        print_info "Merestart queue worker di PM2..."
-        pm2 restart vpn-queue-worker || pm2 start "php artisan queue:work --tries=3" --name vpn-queue-worker --cwd "$APP_DIR"
-        pm2 save
+        pm2 delete vpn-queue-worker >/dev/null 2>&1 || true
+        pm2 save >/dev/null 2>&1 || true
     fi
     (crontab -l 2>/dev/null | grep -v "artisan schedule:run"; echo "* * * * * cd $APP_DIR && /usr/bin/php artisan schedule:run >> /dev/null 2>&1") | crontab -
     print_success "Cron Scheduler (sinkron otomatis tiap 5 menit) telah diaktifkan."
@@ -1065,7 +1063,7 @@ show_services_status() {
     check_service_status "$php_service" "FastCGI Process Manager ($php_service)"
     
     echo
-    echo -e "${BOLD}${WHITE}Layanan Background (PM2 Queue Worker):${NC}"
+    echo -e "${BOLD}${WHITE}Layanan Background (PM2):${NC}"
     if command -v pm2 >/dev/null 2>&1; then
         local pm2_status
         pm2_status=$(pm2 status 2>/dev/null)
@@ -1634,11 +1632,10 @@ restore_website() {
     systemctl restart "$php_service" || service "$php_service" restart || true
     systemctl restart nginx || service nginx restart || true
 
-    # Restart PM2 Queue Worker
+    # Bersihkan PM2 Queue Worker lama jika masih ada
     if command -v pm2 &>/dev/null; then
-        print_info "Merestart PM2 Queue Worker..."
-        pm2 restart vpn-queue-worker || pm2 start "php artisan queue:work --tries=3" --name vpn-queue-worker --cwd "$PWD"
-        pm2 save
+        pm2 delete vpn-queue-worker >/dev/null 2>&1 || true
+        pm2 save >/dev/null 2>&1 || true
     fi
 
     # Hapus file unduhan Google Drive
@@ -1758,13 +1755,8 @@ setting_bot_token_admin() {
 
     print_success "Konfigurasi bot disimpan di .env!"
 
-    print_info "Clear cache konfigurasi Laravel & restart Queue Worker..."
+    print_info "Clear cache konfigurasi Laravel..."
     php artisan optimize:clear >/dev/null 2>&1
-    php artisan queue:restart >/dev/null 2>&1
-    if command -v pm2 &>/dev/null; then
-        pm2 restart vpn-queue-worker >/dev/null 2>&1 || pm2 start "php artisan queue:work --tries=3" --name vpn-queue-worker --cwd "$PROJECT_DIR" >/dev/null 2>&1
-        pm2 save >/dev/null 2>&1 || true
-    fi
 
     # Daftarkan webhook ke Telegram API
     print_info "Mendaftarkan Webhook ke Telegram API..."
@@ -1808,15 +1800,10 @@ configure_bot() {
                 setting_bot_token_admin
                 ;;
             2)
-                print_info "Membersihkan cache konfigurasi Laravel & merestart Queue Worker..."
+                print_info "Membersihkan cache konfigurasi Laravel..."
                 php artisan config:clear
                 php artisan optimize:clear
-                php artisan queue:restart
-                if command -v pm2 &>/dev/null; then
-                    pm2 restart vpn-queue-worker || pm2 start "php artisan queue:work --tries=3" --name vpn-queue-worker --cwd "$PROJECT_DIR"
-                    pm2 save || true
-                fi
-                print_success "Cache konfigurasi berhasil dibersihkan & Queue Worker direstart!"
+                print_success "Cache konfigurasi berhasil dibersihkan!"
                 ;;
             3)
                 print_info "Menguji koneksi bot Telegram..."
@@ -2956,11 +2943,10 @@ EOT
         print_warning "Layanan Nginx tidak ditemukan pada sistem ini. Setup web server dilewati."
     fi
 
-    # 7. Restart PM2 Queue Worker
+    # 7. Bersihkan PM2 Queue Worker lama jika masih ada
     if command -v pm2 &>/dev/null; then
-        print_info "Merestart PM2 Queue Worker..."
-        pm2 restart vpn-queue-worker || pm2 start "php artisan queue:work --tries=3" --name vpn-queue-worker --cwd "$PROJECT_DIR"
-        pm2 save
+        pm2 delete vpn-queue-worker >/dev/null 2>&1 || true
+        pm2 save >/dev/null 2>&1 || true
     fi
 
     # 8. Perbarui Webhook Bot Telegram ke domain baru secara otomatis

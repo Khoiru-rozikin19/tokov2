@@ -82,6 +82,8 @@
                             @if($category->image_path)
                                 <img src="{{ asset('storage/' . $category->image_path) }}"
                                      alt="{{ $category->name }}"
+                                     loading="lazy"
+                                     decoding="async"
                                      class="max-w-full max-h-full object-contain"
                                      onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
                                 <div class="w-full h-full bg-blue-50 dark:bg-blue-950/20 items-center justify-center hidden">
@@ -141,6 +143,7 @@
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
         @forelse($products as $product)
             @php
+                $productStock = $product->stock;
                 $finalPriceQris = $product->getFinalPriceForUser(auth()->user(), 'qris');
                 $finalPriceBalance = $product->getFinalPriceForUser(auth()->user(), 'balance');
                 $discountQris = $product->getDiscountAmountForUser(auth()->user(), 'qris');
@@ -154,10 +157,10 @@
                     <!-- Badge Stock & Supplier Status -->
                     <div class="flex items-center justify-between mb-2">
                         <div class="flex items-center space-x-1.5">
-                            @if($product->stock > 0)
+                            @if($productStock > 0)
                                 <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 space-x-1">
                                     <span class="w-1 h-1 rounded-full bg-emerald-500"></span>
-                                    <span>{{ $product->stock }} stok</span>
+                                    <span>{{ $productStock }} stok</span>
                                 </span>
                             @else
                                 <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-400 space-x-1">
@@ -193,6 +196,8 @@
                         <div class="w-full h-20 sm:h-24 mb-3 rounded-xl overflow-hidden border border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/20 flex items-center justify-center relative">
                             <img src="{{ asset('storage/' . $product->image_path) }}" 
                                  alt="{{ $product->name }}" 
+                                 loading="lazy"
+                                 decoding="async"
                                  class="max-w-full max-h-full object-contain"
                                  onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
                             <div class="w-full h-full bg-blue-50 dark:bg-blue-950/20 items-center justify-center hidden">
@@ -240,7 +245,7 @@
                             Detail
                         </button>
                         
-                        @if($product->stock > 0 && (($product->status ?? 'open') === 'open' || !empty($product->orderkuota_product_code)) && $qris_configured)
+                        @if($productStock > 0 && (($product->status ?? 'open') === 'open' || !empty($product->orderkuota_product_code)) && $qris_configured)
                             @auth
                                 <button onclick="openBuyModal({{ $product->id }}, '{{ addslashes($product->name) }}', {{ $product->price }}, '{{ $product->orderkuota_product_code }}', {{ ($product->status ?? 'open') === 'close' ? 'true' : 'false' }}, {{ $finalPriceQris }}, {{ $discountQris }}, {{ $finalPriceBalance }}, {{ $discountBalance }})" class="flex items-center space-x-1 px-2.5 py-1.5 bg-blue-600 hover:bg-blue-750 active:scale-95 text-white rounded-lg text-[10px] font-bold transition-all duration-200 shadow-sm shadow-blue-500/10">
                                     <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>

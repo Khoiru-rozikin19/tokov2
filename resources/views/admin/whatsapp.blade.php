@@ -300,57 +300,83 @@
     const badgeContainer = document.getElementById('status-badge-container');
     const qrCanvas = document.getElementById('qr-canvas');
 
-    let currentStatus = '';
+    let currentStatus = @json($status ?? 'offline');
+    let pollTimer = null;
+
+    function applyStatusUI(data) {
+        let badgeHTML = '';
+        
+        if (data.status === 'ready') {
+            badgeHTML = `<span class="inline-flex items-center px-3 py-1 rounded-full text-[10px] font-extrabold uppercase bg-emerald-100 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400">🟢 Terhubung</span>`;
+            qrContainer.classList.add('hidden');
+            readyContainer.classList.remove('hidden');
+            disconnectContainer.classList.remove('hidden');
+        } else if (data.status === 'qr' && data.qr) {
+            badgeHTML = `<span class="inline-flex items-center px-3 py-1 rounded-full text-[10px] font-extrabold uppercase bg-yellow-100 dark:bg-yellow-950/30 text-yellow-700 dark:text-yellow-400">🟡 Perlu Scan</span>`;
+            readyContainer.classList.add('hidden');
+            disconnectContainer.classList.add('hidden');
+            qrContainer.classList.remove('hidden');
+            
+            // Render QR Code to Canvas
+            if (typeof QRCode !== 'undefined') {
+                QRCode.toCanvas(qrCanvas, data.qr, { width: 200, margin: 1 }, function (error) {
+                    if (error) console.error(error);
+                });
+            }
+        } else if (data.status === 'offline') {
+            badgeHTML = `<span class="inline-flex items-center px-3 py-1 rounded-full text-[10px] font-extrabold uppercase bg-red-100 dark:bg-red-950/30 text-red-700 dark:text-red-400">🔴 Gateway Offline</span>`;
+            qrContainer.classList.add('hidden');
+            readyContainer.classList.add('hidden');
+            disconnectContainer.classList.add('hidden');
+        } else {
+            badgeHTML = `<span class="inline-flex items-center px-3 py-1 rounded-full text-[10px] font-extrabold uppercase bg-blue-100 dark:bg-blue-950/30 text-blue-700 dark:text-blue-400">🔵 Menghubungkan...</span>`;
+            qrContainer.classList.add('hidden');
+            readyContainer.classList.add('hidden');
+            disconnectContainer.classList.add('hidden');
+        }
+        
+        badgeContainer.innerHTML = badgeHTML;
+        currentStatus = data.status;
+    }
+
+    function scheduleNextCheck() {
+        if (pollTimer) clearTimeout(pollTimer);
+        if (document.hidden) return;
+        // Saat sudah terhubung, periksa lebih jarang (30 dtk); saat menunggu scan QR/offline, periksa tiap 5 dtk
+        const delayMs = currentStatus === 'ready' ? 30000 : 5000;
+        pollTimer = setTimeout(checkStatus, delayMs);
+    }
 
     function checkStatus() {
+        if (document.hidden) return;
         fetch('{{ route("admin.whatsapp.status_ajax") }}')
             .then(res => res.json())
             .then(data => {
-                // Update Badge UI
-                let badgeHTML = '';
-                
-                if (data.status === 'ready') {
-                    badgeHTML = `<span class="inline-flex items-center px-3 py-1 rounded-full text-[10px] font-extrabold uppercase bg-emerald-100 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400">🟢 Terhubung</span>`;
-                    qrContainer.classList.add('hidden');
-                    readyContainer.classList.remove('hidden');
-                    disconnectContainer.classList.remove('hidden');
-                } else if (data.status === 'qr' && data.qr) {
-                    badgeHTML = `<span class="inline-flex items-center px-3 py-1 rounded-full text-[10px] font-extrabold uppercase bg-yellow-100 dark:bg-yellow-950/30 text-yellow-700 dark:text-yellow-400">🟡 Perlu Scan</span>`;
-                    readyContainer.classList.add('hidden');
-                    disconnectContainer.classList.add('hidden');
-                    qrContainer.classList.remove('hidden');
-                    
-                    // Render QR Code to Canvas
-                    QRCode.toCanvas(qrCanvas, data.qr, { width: 200, margin: 1 }, function (error) {
-                        if (error) console.error(error);
-                    });
-                } else if (data.status === 'offline') {
-                    badgeHTML = `<span class="inline-flex items-center px-3 py-1 rounded-full text-[10px] font-extrabold uppercase bg-red-100 dark:bg-red-950/30 text-red-700 dark:text-red-400">🔴 Gateway Offline</span>`;
-                    qrContainer.classList.add('hidden');
-                    readyContainer.classList.add('hidden');
-                    disconnectContainer.classList.add('hidden');
-                } else {
-                    badgeHTML = `<span class="inline-flex items-center px-3 py-1 rounded-full text-[10px] font-extrabold uppercase bg-blue-100 dark:bg-blue-950/30 text-blue-700 dark:text-blue-400">🔵 Menghubungkan...</span>`;
-                    qrContainer.classList.add('hidden');
-                    readyContainer.classList.add('hidden');
-                    disconnectContainer.classList.add('hidden');
-                }
-                
-                badgeContainer.innerHTML = badgeHTML;
-                currentStatus = data.status;
+                applyStatusUI(data);
+                scheduleNextCheck();
             })
-            .catch(err => {
+            .catch(() => {
                 badgeContainer.innerHTML = `<span class="inline-flex items-center px-3 py-1 rounded-full text-[10px] font-extrabold uppercase bg-red-100 dark:bg-red-950/30 text-red-700 dark:text-red-400">🔴 Server Offline</span>`;
                 qrContainer.classList.add('hidden');
                 readyContainer.classList.add('hidden');
                 disconnectContainer.classList.add('hidden');
+                currentStatus = 'offline';
+                scheduleNextCheck();
             });
     }
 
-    // Poll status every 4 seconds
-    setInterval(checkStatus, 4000);
-    // Initial check
-    checkStatus();
+    // Terapkan status awal langsung dari server tanpa request AJAX tambahan saat load
+    applyStatusUI({ status: @json($status ?? 'offline'), qr: @json($qr ?? null) });
+    scheduleNextCheck();
+
+    // Hentikan polling saat tab tidak aktif, lanjutkan saat tab kembali dibuka
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+            if (pollTimer) clearTimeout(pollTimer);
+        } else {
+            checkStatus();
+        }
+    });
 
     function loadWhatsAppGroups() {
         const container = document.getElementById('group-select-container');

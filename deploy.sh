@@ -375,14 +375,13 @@ else
   echo -e "${BIRU}Silakan atur SSL secara manual melalui HAProxy/Xray atau web proxy Anda.${NC}"
 fi
 
-# 14. Pasang PM2 untuk Background Queue Worker
-echo -e "\n${KUNING}Langkah 13: Memasang PM2 & menjalankan Laravel Queue Worker...${NC}"
+# 14. Pasang PM2 (untuk WhatsApp Gateway) & hentikan queue worker lama yang tidak lagi diperlukan
+echo -e "\n${KUNING}Langkah 13: Memasang PM2 & mendaftarkan Cron Scheduler...${NC}"
 npm install -g pm2
 
-# Jalankan queue worker di latar belakang dengan PM2
+# Bersihkan queue worker lama jika ada (notifikasi & pemenuhan pesanan sudah berjalan tanpa queue daemon)
 pm2 delete vpn-queue-worker 2>/dev/null || true
-pm2 start "php artisan queue:work --tries=3" --name vpn-queue-worker --cwd "$APP_DIR"
-pm2 save
+pm2 save 2>/dev/null || true
 
 # Mengaktifkan PM2 auto-startup
 env PATH=$PATH:/usr/bin pm2 startup systemd -u root --hp /root || true

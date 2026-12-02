@@ -458,8 +458,6 @@
 
         if (refreshBtn) {
             refreshBtn.addEventListener('click', fetchRealtimeBalance);
-            // Auto-fetch on page load for real-time update
-            fetchRealtimeBalance();
         }
 
         observer.observe(document.documentElement, { attributes: true });

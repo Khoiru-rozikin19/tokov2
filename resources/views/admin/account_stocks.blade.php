@@ -15,7 +15,7 @@
             <option value="">-- Silakan Pilih Produk --</option>
             @foreach($products as $prod)
                 <option value="{{ $prod->id }}" {{ $productId == $prod->id ? 'selected' : '' }}>
-                    {{ $prod->name }} ({{ $prod->stocks()->where('status', 'ready')->count() }} ready)
+                    {{ $prod->name }} ({{ $prod->ready_stocks_count ?? 0 }} ready)
                 </option>
             @endforeach
         </select>

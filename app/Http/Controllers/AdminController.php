@@ -37,8 +37,9 @@ class AdminController extends Controller
 
         // 1. Wallets & Earnings (Akurasi Omzet, Modal H2H, dan Laba Bersih)
         $allSuccessOrders = $orderQuery()
+            ->select(['id', 'product_id', 'total_amount', 'cost_price', 'profit', 'escrow_status', 'payment_method', 'created_at'])
             ->whereIn('status', ['success', 'paid', 'proses', 'sukses'])
-            ->with('product')
+            ->with('product:id,harga_modal')
             ->get();
 
         $totalRevenue = 0;
@@ -66,6 +67,9 @@ class AdminController extends Controller
         $balanceProfit = 0;
         $balanceCount = 0;
 
+        $dailyRevenueMap = [];
+        $dailyProfitMap = [];
+
         foreach ($allSuccessOrders as $order) {
             $rev = (int) $order->total_amount;
             $cost = $order->getEffectiveCostPrice();
@@ -79,6 +83,11 @@ class AdminController extends Controller
             }
 
             $orderDateStr = $order->created_at ? $order->created_at->format('Y-m-d') : '';
+            if ($orderDateStr !== '') {
+                $dailyRevenueMap[$orderDateStr] = ($dailyRevenueMap[$orderDateStr] ?? 0) + $rev;
+                $dailyProfitMap[$orderDateStr] = ($dailyProfitMap[$orderDateStr] ?? 0) + $prof;
+            }
+
             if ($orderDateStr === $todayStr) {
                 $todayRevenue += $rev;
                 $todayCost += $cost;
@@ -135,7 +144,11 @@ class AdminController extends Controller
         $totalOrdersCount = $orderQuery()->count();
 
         $readyStockCount = 0;
-        foreach ($productQuery()->get() as $p) {
+        $userProducts = $productQuery()
+            ->select(['id', 'stock'])
+            ->withCount(['stocks as ready_stocks_count' => fn ($q) => $q->where('status', 'ready')])
+            ->get();
+        foreach ($userProducts as $p) {
             $readyStockCount += $p->stock;
         }
 
@@ -147,17 +160,8 @@ class AdminController extends Controller
             $date = Carbon::now()->subDays($i);
             $dateKey = $date->format('Y-m-d');
             $chartLabels[] = $date->isoFormat('D MMM');
-
-            $dayRev = 0;
-            $dayProf = 0;
-            foreach ($allSuccessOrders as $ord) {
-                if ($ord->created_at && $ord->created_at->format('Y-m-d') === $dateKey) {
-                    $dayRev += (int) $ord->total_amount;
-                    $dayProf += $ord->getEffectiveProfit();
-                }
-            }
-            $chartData[] = $dayRev;
-            $chartProfitData[] = $dayProf;
+            $chartData[] = $dailyRevenueMap[$dateKey] ?? 0;
+            $chartProfitData[] = $dailyProfitMap[$dateKey] ?? 0;
         }
 
         // 3. Rasio Status Order (Donut Chart)
@@ -326,23 +330,29 @@ class AdminController extends Controller
             }
         }
 
-        $query = Product::with(['seller', 'category', 'vpsServer', 'stocks']);
         if ($user->role !== 'admin') {
-            $query->where('user_id', $user->id);
             $sellers = collect();
         } else {
             $sellers = User::whereIn('role', ['seller', 'admin'])->where('is_verified', true)->orderBy('name', 'asc')->get();
         }
 
+        $products = collect();
         if ($selectedCategory) {
+            $query = Product::with(['seller', 'category', 'vpsServer'])
+                ->withCount(['stocks as ready_stocks_count' => fn ($q) => $q->where('status', 'ready')]);
+
+            if ($user->role !== 'admin') {
+                $query->where('user_id', $user->id);
+            }
+
             if ($selectedCategory->id === 'uncategorized') {
                 $query->whereNull('category_id');
             } else {
                 $query->where('category_id', $selectedCategory->id);
             }
-        }
 
-        $products = $query->orderBy('created_at', 'desc')->get();
+            $products = $query->orderBy('created_at', 'desc')->get();
+        }
 
         // Hitung produk tanpa kategori untuk ditampilkan di card view awal jika ada
         $uncategorizedCount = Product::whereNull('category_id')
@@ -968,11 +978,12 @@ class AdminController extends Controller
     public function accountStocks(Request $request)
     {
         // Get all products that belong to the logged-in seller, or all products if admin
-        if (auth()->user()->role === 'admin') {
-            $products = Product::orderBy('name', 'asc')->get();
-        } else {
-            $products = Product::where('user_id', auth()->id())->orderBy('name', 'asc')->get();
+        $productListQuery = Product::withCount(['stocks as ready_stocks_count' => fn ($q) => $q->where('status', 'ready')])
+            ->orderBy('name', 'asc');
+        if (auth()->user()->role !== 'admin') {
+            $productListQuery->where('user_id', auth()->id());
         }
+        $products = $productListQuery->get();
 
         $productId = $request->query('product_id');
         $stocks = collect();

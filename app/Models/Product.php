@@ -125,8 +125,19 @@ class Product extends Model
      */
     public function cekStok()
     {
-        if ($this->stocks()->where('status', 'ready')->exists()) {
-            return $this->stocks()->where('status', 'ready')->count();
+        if (array_key_exists('ready_stocks_count', $this->attributes)) {
+            $readyCount = (int) $this->attributes['ready_stocks_count'];
+            return $readyCount > 0 ? $readyCount : ($this->attributes['stock'] ?? 0);
+        }
+
+        if ($this->relationLoaded('stocks')) {
+            $readyCount = $this->stocks->where('status', 'ready')->count();
+            return $readyCount > 0 ? $readyCount : ($this->attributes['stock'] ?? 0);
+        }
+
+        $readyCount = $this->stocks()->where('status', 'ready')->count();
+        if ($readyCount > 0) {
+            return $readyCount;
         }
         return $this->attributes['stock'] ?? 0;
     }
