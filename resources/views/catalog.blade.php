@@ -53,10 +53,6 @@
     @if(!request()->filled('category_id'))
         <!-- Category Rectangular Cards View (Initial /catalog Page) -->
         <div class="space-y-4">
-            <div class="border-b border-slate-200 dark:border-slate-800 pb-4">
-                <h2 class="text-xl sm:text-2xl font-extrabold text-slate-800 dark:text-slate-100 tracking-tight">Pilih Kategori Produk</h2>
-            </div>
-
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
                 @forelse($categories as $category)
                     <a href="{{ route('catalog', ['category_id' => $category->id]) }}" class="group bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 p-4 sm:p-5 flex items-center justify-between hover:border-blue-500 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 shadow-sm">
