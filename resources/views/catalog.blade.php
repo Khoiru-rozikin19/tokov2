@@ -55,7 +55,6 @@
         <div class="space-y-4">
             <div class="border-b border-slate-200 dark:border-slate-800 pb-4">
                 <h2 class="text-xl sm:text-2xl font-extrabold text-slate-800 dark:text-slate-100 tracking-tight">Pilih Kategori Produk</h2>
-                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">Pilih kategori di bawah ini untuk melihat daftar produk yang tersedia.</p>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
