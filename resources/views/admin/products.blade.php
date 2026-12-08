@@ -12,7 +12,6 @@
             <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-5 gap-4">
                 <div>
                     <h2 class="text-xl sm:text-2xl font-extrabold text-slate-800 dark:text-slate-100 tracking-tight">Kategori Produk Saya</h2>
-                    <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">Pilih kategori di bawah ini untuk melihat dan mengelola produk sesuai jenis layanannya.</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-3">
                     @if(auth()->user()->role === 'admin')
